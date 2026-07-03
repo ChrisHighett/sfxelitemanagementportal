@@ -543,7 +543,11 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
     const newGenerated: PlannerItem[] = generated
       .filter((g) => !savedIds.has(`${g.athleteId}:${g.title}`))
       .filter((g) => !active.some((a) => a.athleteId === g.athleteId && a.title === g.title))
-      .map((g, i) => ({ ...g, id: `gen-${i}`, source: "generated" as const }));
+      .map((g) => ({
+        ...g,
+        id: `gen:${g.athleteId}:${g.suggestedDay}:${g.title}`,
+        source: "generated" as const,
+      }));
 
     return [...active, ...newGenerated].sort((a, b) => a.priority - b.priority);
   }, [savedTasks, athletes, reviews, latestClubCalls, pursueLeads, user?.id, isCurrentWeek]);
@@ -563,23 +567,62 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
       setCompleting((prev) => new Set(prev).add(item.id));
       try {
         if (item.source === "saved") {
-          await supabase.from("athlete_tasks").update({ status: "done" as any, completed_at: new Date().toISOString(), completed_by: user?.id || null }).eq("id", item.id);
+          const { error } = await supabase
+            .from("athlete_tasks")
+            .update({ status: "done" as any, completed_at: new Date().toISOString(), completed_by: user?.id || null })
+            .eq("id", item.id);
+          if (error) throw error;
+          setSavedTasks((prev) => prev.map((t) => (t.id === item.id ? { ...t, status: "done" } : t)));
+          setSessionCompleted((prev) => new Set(prev).add(item.id));
         } else {
-          await supabase.from("athlete_tasks").insert({
-            athlete_id: item.athleteId, title: item.title, description: item.reason, priority: item.priority,
-            suggested_day: item.suggestedDay, owner_type: "agent" as any, status: "done" as any,
-            completed_at: new Date().toISOString(), completed_by: user?.id || null, created_by: user?.id || null,
+          // Generated task: insert a real row and capture its DB id so the
+          // completed state survives a hard refresh (matched by real id, not
+          // the stable-but-client-only "gen:..." id).
+          const { data, error } = await supabase
+            .from("athlete_tasks")
+            .insert({
+              athlete_id: item.athleteId,
+              title: item.title,
+              description: item.reason,
+              priority: item.priority,
+              suggested_day: item.suggestedDay,
+              owner_type: "agent" as any,
+              status: "done" as any,
+              completed_at: new Date().toISOString(),
+              completed_by: user?.id || null,
+              created_by: user?.id || null,
+            })
+            .select("id")
+            .single();
+          if (error || !data?.id) {
+            throw error ?? new Error("Insert returned no row");
+          }
+          setSavedTasks((prev) => [
+            ...prev,
+            {
+              id: data.id,
+              athlete_id: item.athleteId,
+              title: item.title,
+              description: item.reason,
+              priority: item.priority,
+              suggested_day: item.suggestedDay,
+              status: "done",
+            },
+          ]);
+          // Track the real id so it stays green even if the generated key
+          // ("gen:...") disappears from plannerItems on the next re-derive.
+          setSessionCompleted((prev) => {
+            const next = new Set(prev);
+            next.add(item.id);
+            next.add(data.id);
+            return next;
           });
         }
 
-        setSavedTasks((prev) => {
-          if (item.source === "saved") return prev.map((t) => (t.id === item.id ? { ...t, status: "done" } : t));
-          return [...prev, { id: crypto.randomUUID(), athlete_id: item.athleteId, title: item.title, description: item.reason, priority: item.priority, suggested_day: item.suggestedDay, status: "done" }];
-        });
-        setSessionCompleted((prev) => new Set(prev).add(item.id));
         toast.success(`"${item.title}" completed`);
-      } catch {
-        toast.error("Failed to complete task");
+      } catch (e: any) {
+        console.error("[WeeklyPlanner] complete failed", e);
+        toast.error(e?.message ? `Failed to complete: ${e.message}` : "Failed to complete task");
       } finally {
         setCompleting((prev) => { const next = new Set(prev); next.delete(item.id); return next; });
       }
