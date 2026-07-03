@@ -564,7 +564,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
         const isOpen = t.status !== "done" && t.status !== "cancelled";
         const isOverdue = !!(t.due_date && isOpen && t.due_date < todayStr);
         return {
-          id: getSavedTaskIdentity(t), athleteId: t.athlete_id, athleteName: athletes.find((a) => a.id === t.athlete_id)?.name ?? "Unknown",
+          id: t.id, athleteId: t.athlete_id, athleteName: athletes.find((a) => a.id === t.athlete_id)?.name ?? "Unknown",
           title: t.title, reason: t.description || "", suggestedDay: day, priority: t.priority, source: "saved" as const,
           aiSourced: t.source === "conversation_ai",
           dueDate: t.due_date ?? null,
@@ -619,9 +619,9 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
           const { error } = await supabase
             .from("athlete_tasks")
             .update({ status: "done" as any, completed_at: new Date().toISOString(), completed_by: user?.id || null })
-            .eq("id", savedTasks.find((t) => getSavedTaskIdentity(t) === identity)?.id || item.id);
+            .eq("id", item.id);
           if (error) throw error;
-          setSavedTasks((prev) => prev.map((t) => (getSavedTaskIdentity(t) === identity ? { ...t, status: "done" } : t)));
+          setSavedTasks((prev) => prev.map((t) => (t.id === item.id ? { ...t, status: "done" } : t)));
           setSessionCompleted((prev) => new Set(prev).add(identity));
         } else {
           // Generated task: insert a real row and capture its DB id so the
@@ -903,9 +903,9 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
                 ) : (
                   items.slice(0, 5).map((item) => (
                     <TaskRow
-                      key={item.id}
+                      key={getTaskIdentity(item)}
                       item={item}
-                      completing={completing.has(item.id)}
+                      completing={completing.has(getTaskIdentity(item))}
                       completed={isCompleted(item)}
                       onComplete={() => handleComplete(item)}
                       onReschedule={handleReschedule}
@@ -943,7 +943,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
                     const done = isCompleted(item);
                     return (
                       <div
-                        key={item.id}
+                        key={getTaskIdentity(item)}
                         className={cn(
                           "rounded border p-2 hover:shadow-sm transition",
                           item.isOverdue ? "overdue-border-l" : "bg-card"
@@ -952,7 +952,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
                       >
                         <div className="flex items-start gap-1.5">
                           <div className="pt-px shrink-0">
-                            {completing.has(item.id) ? (
+                            {completing.has(getTaskIdentity(item)) ? (
                               <ArcLoader size={12} />
                             ) : done ? (
                               <div className="h-3.5 w-3.5 rounded-sm flex items-center justify-center" style={{ background: "var(--success)" }}>
