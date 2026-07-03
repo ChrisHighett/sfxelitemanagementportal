@@ -834,7 +834,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
           countStyle={{ background: "var(--danger-soft)", color: "var(--danger-deep)" }}
           defaultOpen
           completing={completing}
-          completedIds={sessionCompleted}
+          isCompleted={isCompleted}
           onComplete={handleComplete}
           onReschedule={handleReschedule}
           onDismiss={handleDismiss}
@@ -848,7 +848,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
           countStyle={{ background: "var(--win-soft)", color: "var(--win-deep)" }}
           defaultOpen
           completing={completing}
-          completedIds={sessionCompleted}
+          isCompleted={isCompleted}
           onComplete={handleComplete}
           onReschedule={handleReschedule}
           onDismiss={handleDismiss}
@@ -860,7 +860,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
           countClass="bg-muted text-muted-foreground"
           defaultOpen={!hasUrgentOrHigh}
           completing={completing}
-          completedIds={sessionCompleted}
+          isCompleted={isCompleted}
           onComplete={handleComplete}
           onReschedule={handleReschedule}
           onDismiss={handleDismiss}
