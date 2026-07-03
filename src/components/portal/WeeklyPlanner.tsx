@@ -552,6 +552,12 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
     load();
   }, [athletes, weekOffset, isCurrentWeek, week.start, week.end, refreshTick]);
 
+  // Saved-task completion lookup
+  const savedDoneIdentities = useMemo(
+    () => new Set(savedTasks.filter((t) => t.status === "done").map(getSavedTaskIdentity)),
+    [savedTasks]
+  );
+
   const plannerItems = useMemo((): PlannerItem[] => {
     const savedDoneIdentities = new Set(savedTasks.filter((t) => t.status === "done").map(getSavedTaskIdentity));
     const existingIds = new Set(savedTasks.map((t) => t.athlete_id));
@@ -595,13 +601,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
         return true;
       })
       .sort((a, b) => a.priority - b.priority);
-  }, [savedTasks, athletes, reviews, latestClubCalls, pursueLeads, user?.id, isCurrentWeek]);
-
-  // Saved-task completion lookup
-  const savedDoneIdentities = useMemo(
-    () => new Set(savedTasks.filter((t) => t.status === "done").map(getSavedTaskIdentity)),
-    [savedTasks]
-  );
+  }, [savedTasks, savedDoneIdentities, athletes, reviews, latestClubCalls, pursueLeads, user?.id, isCurrentWeek]);
   const isCompleted = useCallback(
     (item: PlannerItem) => {
       const identity = getTaskIdentity(item);
@@ -675,7 +675,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
         setCompleting((prev) => { const next = new Set(prev); next.delete(identity); return next; });
       }
     },
-    [savedTasks, user?.id]
+    [user?.id]
   );
 
   // Reschedule: move task to a new due_date (no auto-rollover; agent decision).
