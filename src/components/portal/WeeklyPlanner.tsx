@@ -31,6 +31,49 @@ interface PlannerItem {
   daysOverdue?: number;
 }
 
+type SavedTaskRow = {
+  id: string;
+  athlete_id: string;
+  title: string;
+  description: string | null;
+  priority: number;
+  suggested_day: string | null;
+  status: string;
+  source?: string | null;
+  due_date?: string | null;
+};
+
+function normalizeTaskIdentityPart(value: string | null | undefined): string {
+  return (value ?? "").trim();
+}
+
+function getPlannerTaskDay(suggestedDay: string | null | undefined, dueDate?: string | null): string {
+  if (dueDate) {
+    const d = new Date(dueDate + "T00:00:00");
+    const idx = (d.getDay() + 6) % 7;
+    return idx < 5 ? DAYS[idx] : "Friday";
+  }
+  return DAYS.includes(suggestedDay || "") ? suggestedDay! : "Monday";
+}
+
+function getTaskIdentity(item: Pick<PlannerItem, "athleteId" | "suggestedDay" | "title" | "reason">): string {
+  return `task:${JSON.stringify([
+    normalizeTaskIdentityPart(item.athleteId),
+    normalizeTaskIdentityPart(item.suggestedDay),
+    normalizeTaskIdentityPart(item.title),
+    normalizeTaskIdentityPart(item.reason),
+  ])}`;
+}
+
+function getSavedTaskIdentity(task: SavedTaskRow): string {
+  return getTaskIdentity({
+    athleteId: task.athlete_id,
+    suggestedDay: getPlannerTaskDay(task.suggested_day, task.due_date),
+    title: task.title,
+    reason: task.description || "",
+  });
+}
+
 function todayISO(): string {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -328,7 +371,7 @@ function PriorityBand({
   countStyle,
   defaultOpen,
   completing,
-  completedIds,
+  isCompleted,
   onComplete,
   onReschedule,
   onDismiss,
@@ -342,7 +385,7 @@ function PriorityBand({
   countStyle?: React.CSSProperties;
   defaultOpen: boolean;
   completing: Set<string>;
-  completedIds: Set<string>;
+  isCompleted: (item: PlannerItem) => boolean;
   onComplete: (item: PlannerItem) => void;
   onReschedule?: (item: PlannerItem, date: Date) => void;
   onDismiss?: (item: PlannerItem) => void;
@@ -371,10 +414,10 @@ function PriorityBand({
         <div className="px-2 pb-2 space-y-1.5">
           {visible.map((item) => (
             <TaskRow
-              key={item.id}
+              key={getTaskIdentity(item)}
               item={item}
-              completing={completing.has(item.id)}
-              completed={completedIds.has(item.id)}
+              completing={completing.has(getTaskIdentity(item))}
+              completed={isCompleted(item)}
               onComplete={() => onComplete(item)}
               onReschedule={onReschedule}
               onDismiss={onDismiss}
@@ -394,9 +437,7 @@ function PriorityBand({
 export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
   const { user } = useAuth();
   const isMobile = useIsMobile();
-  const [savedTasks, setSavedTasks] = useState<
-    { id: string; athlete_id: string; title: string; description: string | null; priority: number; suggested_day: string | null; status: string; source?: string | null; due_date?: string | null }[]
-  >([]);
+  const [savedTasks, setSavedTasks] = useState<SavedTaskRow[]>([]);
   const [reviews, setReviews] = useState<
     { athlete_id: string; review_month: string; follow_up_actions: string | null; wellbeing_score: number | null; parent_engagement_notes: string | null }[]
   >([]);
@@ -485,7 +526,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
 
       const overdueRows = (overdueRes as any)?.data || [];
       // Merge week tasks with overdue, dedup by id
-      const merged: typeof savedTasks = [];
+      const merged: SavedTaskRow[] = [];
       const seenIds = new Set<string>();
       for (const t of [...(tasksRes.data || []), ...overdueRows]) {
         if (seenIds.has(t.id)) continue;
@@ -511,20 +552,21 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
     load();
   }, [athletes, weekOffset, isCurrentWeek, week.start, week.end, refreshTick]);
 
+  // Saved-task completion lookup
+  const savedDoneIdentities = useMemo(
+    () => new Set(savedTasks.filter((t) => t.status === "done").map(getSavedTaskIdentity)),
+    [savedTasks]
+  );
+
   const plannerItems = useMemo((): PlannerItem[] => {
-    const savedIds = new Set(savedTasks.filter((t) => t.status === "done").map((t) => `${t.athlete_id}:${t.title}`));
+    const savedDoneIdentities = new Set(savedTasks.filter((t) => t.status === "done").map(getSavedTaskIdentity));
     const existingIds = new Set(savedTasks.map((t) => t.athlete_id));
     const todayStr = todayISO();
 
     const active: PlannerItem[] = savedTasks
       .filter((t) => t.status !== "cancelled")
       .map((t) => {
-        let day = t.suggested_day || "Monday";
-        if (t.due_date) {
-          const d = new Date(t.due_date + "T00:00:00");
-          const idx = (d.getDay() + 6) % 7;
-          day = idx < 5 ? DAYS[idx] : "Friday";
-        }
+        const day = getPlannerTaskDay(t.suggested_day, t.due_date);
         const isOpen = t.status !== "done" && t.status !== "cancelled";
         const isOverdue = !!(t.due_date && isOpen && t.due_date < todayStr);
         return {
@@ -540,31 +582,38 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
     const generated = isCurrentWeek
       ? generateTasks(athletes, reviews, existingIds, latestClubCalls, pursueLeads, user?.id)
       : [];
+    const activeIdentities = new Set(active.map(getTaskIdentity));
     const newGenerated: PlannerItem[] = generated
-      .filter((g) => !savedIds.has(`${g.athleteId}:${g.title}`))
-      .filter((g) => !active.some((a) => a.athleteId === g.athleteId && a.title === g.title))
+      .filter((g) => !savedDoneIdentities.has(getTaskIdentity(g)))
+      .filter((g) => !activeIdentities.has(getTaskIdentity(g)))
       .map((g) => ({
         ...g,
-        id: `gen:${g.athleteId}:${g.suggestedDay}:${g.title}`,
+        id: getTaskIdentity(g),
         source: "generated" as const,
       }));
 
-    return [...active, ...newGenerated].sort((a, b) => a.priority - b.priority);
-  }, [savedTasks, athletes, reviews, latestClubCalls, pursueLeads, user?.id, isCurrentWeek]);
-
-  // Saved-task completion lookup
-  const savedDoneIds = useMemo(
-    () => new Set(savedTasks.filter((t) => t.status === "done").map((t) => t.id)),
-    [savedTasks]
-  );
+    const seenIdentities = new Set<string>();
+    return [...active, ...newGenerated]
+      .filter((item) => {
+        const identity = getTaskIdentity(item);
+        if (seenIdentities.has(identity)) return false;
+        seenIdentities.add(identity);
+        return true;
+      })
+      .sort((a, b) => a.priority - b.priority);
+  }, [savedTasks, savedDoneIdentities, athletes, reviews, latestClubCalls, pursueLeads, user?.id, isCurrentWeek]);
   const isCompleted = useCallback(
-    (item: PlannerItem) => sessionCompleted.has(item.id) || savedDoneIds.has(item.id),
-    [sessionCompleted, savedDoneIds]
+    (item: PlannerItem) => {
+      const identity = getTaskIdentity(item);
+      return sessionCompleted.has(identity) || savedDoneIdentities.has(identity);
+    },
+    [sessionCompleted, savedDoneIdentities]
   );
 
   const handleComplete = useCallback(
     async (item: PlannerItem) => {
-      setCompleting((prev) => new Set(prev).add(item.id));
+      const identity = getTaskIdentity(item);
+      setCompleting((prev) => new Set(prev).add(identity));
       try {
         if (item.source === "saved") {
           const { error } = await supabase
@@ -573,7 +622,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
             .eq("id", item.id);
           if (error) throw error;
           setSavedTasks((prev) => prev.map((t) => (t.id === item.id ? { ...t, status: "done" } : t)));
-          setSessionCompleted((prev) => new Set(prev).add(item.id));
+          setSessionCompleted((prev) => new Set(prev).add(identity));
         } else {
           // Generated task: insert a real row and capture its DB id so the
           // completed state survives a hard refresh (matched by real id, not
@@ -613,8 +662,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
           // ("gen:...") disappears from plannerItems on the next re-derive.
           setSessionCompleted((prev) => {
             const next = new Set(prev);
-            next.add(item.id);
-            next.add(data.id);
+            next.add(identity);
             return next;
           });
         }
@@ -624,7 +672,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
         console.error("[WeeklyPlanner] complete failed", e);
         toast.error(e?.message ? `Failed to complete: ${e.message}` : "Failed to complete task");
       } finally {
-        setCompleting((prev) => { const next = new Set(prev); next.delete(item.id); return next; });
+        setCompleting((prev) => { const next = new Set(prev); next.delete(identity); return next; });
       }
     },
     [user?.id]
@@ -692,7 +740,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
     return map;
   }, [plannerItems, isCurrentWeek, todayName]);
 
-  // Smart dedup per athlete per day — overdue first (oldest first), then by priority.
+  // Exact task-identity dedup — overdue first (oldest first), then by priority.
   const dedupedByDay = useMemo(() => {
     const map: Record<string, PlannerItem[]> = {};
     for (const day of DAYS) {
@@ -706,8 +754,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
       const seen = new Set<string>();
       const out: PlannerItem[] = [];
       for (const it of sorted) {
-        // Allow multiple rows per athlete if one is overdue and another is fresh
-        const key = `${it.athleteId}:${it.isOverdue ? "od" : "ok"}`;
+        const key = getTaskIdentity(it);
         if (seen.has(key)) continue;
         seen.add(key);
         out.push(it);
@@ -787,7 +834,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
           countStyle={{ background: "var(--danger-soft)", color: "var(--danger-deep)" }}
           defaultOpen
           completing={completing}
-          completedIds={sessionCompleted}
+          isCompleted={isCompleted}
           onComplete={handleComplete}
           onReschedule={handleReschedule}
           onDismiss={handleDismiss}
@@ -801,7 +848,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
           countStyle={{ background: "var(--win-soft)", color: "var(--win-deep)" }}
           defaultOpen
           completing={completing}
-          completedIds={sessionCompleted}
+          isCompleted={isCompleted}
           onComplete={handleComplete}
           onReschedule={handleReschedule}
           onDismiss={handleDismiss}
@@ -813,7 +860,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
           countClass="bg-muted text-muted-foreground"
           defaultOpen={!hasUrgentOrHigh}
           completing={completing}
-          completedIds={sessionCompleted}
+          isCompleted={isCompleted}
           onComplete={handleComplete}
           onReschedule={handleReschedule}
           onDismiss={handleDismiss}
@@ -856,9 +903,9 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
                 ) : (
                   items.slice(0, 5).map((item) => (
                     <TaskRow
-                      key={item.id}
+                      key={getTaskIdentity(item)}
                       item={item}
-                      completing={completing.has(item.id)}
+                      completing={completing.has(getTaskIdentity(item))}
                       completed={isCompleted(item)}
                       onComplete={() => handleComplete(item)}
                       onReschedule={handleReschedule}
@@ -896,7 +943,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
                     const done = isCompleted(item);
                     return (
                       <div
-                        key={item.id}
+                        key={getTaskIdentity(item)}
                         className={cn(
                           "rounded border p-2 hover:shadow-sm transition",
                           item.isOverdue ? "overdue-border-l" : "bg-card"
@@ -905,7 +952,7 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
                       >
                         <div className="flex items-start gap-1.5">
                           <div className="pt-px shrink-0">
-                            {completing.has(item.id) ? (
+                            {completing.has(getTaskIdentity(item)) ? (
                               <ArcLoader size={12} />
                             ) : done ? (
                               <div className="h-3.5 w-3.5 rounded-sm flex items-center justify-center" style={{ background: "var(--success)" }}>
