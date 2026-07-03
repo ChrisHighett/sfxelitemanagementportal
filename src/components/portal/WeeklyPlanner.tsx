@@ -252,18 +252,34 @@ function TaskRow({
   onDismiss?: (item: PlannerItem) => void;
 }) {
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const canManage = item.source === "saved" && !completed;
+  const toggleExpanded = () => setExpanded((v) => !v);
   return (
     <div
       className={cn(
-        "flex items-start gap-2.5 py-2 px-2 rounded border bg-card",
+        "flex items-start gap-2.5 py-2 px-2 rounded border bg-card cursor-pointer hover:bg-muted/40 transition-colors",
         item.isOverdue
           ? "border-danger/40 overdue-border-l"
           : "border-border/40"
       )}
       style={item.isOverdue ? { background: "var(--danger-soft)" } : undefined}
+      role="button"
+      tabIndex={0}
+      aria-expanded={expanded}
+      onClick={toggleExpanded}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleExpanded();
+        }
+      }}
     >
-      <div className="pt-0.5 shrink-0">
+      <div
+        className="pt-0.5 shrink-0"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
         {completing ? (
           <ArcLoader size={16} />
         ) : completed ? (
@@ -294,14 +310,35 @@ function TaskRow({
           {item.title}
         </p>
         {item.reason && (
-          <p className="text-xs text-muted-foreground leading-snug mt-0.5 line-clamp-2">{item.reason}</p>
+          <p className={`text-xs text-muted-foreground leading-snug mt-0.5 ${expanded ? "whitespace-pre-wrap" : "line-clamp-2"}`}>{item.reason}</p>
         )}
         {item.isOverdue && item.dueDate && (
           <p className="text-[10px] mt-0.5" style={{ color: "var(--danger-deep)" }}>
             Originally due {new Date(item.dueDate + "T00:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}
           </p>
         )}
+        {expanded && (
+          <div className="mt-2 pt-2 border-t border-border/60 space-y-1 text-[11px] text-muted-foreground">
+            <div><span className="font-semibold text-foreground">Athlete:</span> {item.athleteName}</div>
+            <div><span className="font-semibold text-foreground">Suggested day:</span> {item.suggestedDay}</div>
+            {item.dueDate && (
+              <div>
+                <span className="font-semibold text-foreground">Due:</span>{" "}
+                {new Date(item.dueDate + "T00:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+              </div>
+            )}
+            <div>
+              <span className="font-semibold text-foreground">Source:</span>{" "}
+              {item.source === "saved" ? "Saved task" : "Suggested from data"}
+              {item.aiSourced ? " · From conversation" : ""}
+            </div>
+            <div>
+              <span className="font-semibold text-foreground">Priority:</span> {item.priority}
+            </div>
+          </div>
+        )}
       </div>
+      <div onClick={(e) => e.stopPropagation()} className="shrink-0">
       {canManage && (onReschedule || onDismiss) && (
         <div className="shrink-0">
           <DropdownMenu>
@@ -357,6 +394,7 @@ function TaskRow({
           </Popover>
         </div>
       )}
+      </div>
     </div>
   );
 }
