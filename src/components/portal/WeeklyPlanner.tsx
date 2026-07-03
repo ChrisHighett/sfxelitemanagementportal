@@ -543,7 +543,11 @@ export default function WeeklyPlanner({ athletes }: { athletes: Athlete[] }) {
     const newGenerated: PlannerItem[] = generated
       .filter((g) => !savedIds.has(`${g.athleteId}:${g.title}`))
       .filter((g) => !active.some((a) => a.athleteId === g.athleteId && a.title === g.title))
-      .map((g, i) => ({ ...g, id: `gen-${i}`, source: "generated" as const }));
+      .map((g) => ({
+        ...g,
+        id: `gen:${g.athleteId}:${g.suggestedDay}:${g.title}`,
+        source: "generated" as const,
+      }));
 
     return [...active, ...newGenerated].sort((a, b) => a.priority - b.priority);
   }, [savedTasks, athletes, reviews, latestClubCalls, pursueLeads, user?.id, isCurrentWeek]);
