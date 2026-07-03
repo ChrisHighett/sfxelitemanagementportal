@@ -5368,7 +5368,7 @@ export default function SFXPathwaysPortal() {
         ) : (
           <ManagerCommandCentre
             athletes={athletes}
-            onOpenProfile={(id) => { setSelectedAthleteId(id); setActive("athlete"); }}
+            onOpenProfile={(id) => { setSelectedAthleteId(id); handleNav("athlete"); }}
           />
         )
       )}
