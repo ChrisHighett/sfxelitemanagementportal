@@ -394,6 +394,7 @@ function TaskRow({
           </Popover>
         </div>
       )}
+      </div>
     </div>
   );
 }
