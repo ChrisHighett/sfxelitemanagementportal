@@ -13,7 +13,6 @@ import Dashboard from "./pages/Dashboard";
 import SFXPathwaysPortal from "./pages/SFXPathwaysPortal";
 import Install from "./pages/Install";
 import Activate from "./pages/Activate";
-import OAuthConsent from "./pages/OAuthConsent";
 import NotFound from "./pages/NotFound";
 import { BrandGradientDefs } from "@/components/brand/Brand";
 
@@ -44,7 +43,6 @@ const App = () => (
             <Route path="/portal" element={<ProtectedRoute><SFXPathwaysPortal /></ProtectedRoute>} />
             <Route path="/install" element={<Install />} />
             <Route path="/activate" element={<Activate />} />
-            <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
