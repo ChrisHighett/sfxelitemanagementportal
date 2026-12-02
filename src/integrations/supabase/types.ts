@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.4"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -41,6 +41,7 @@ export type Database = {
           trial_period_months: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           abn?: string | null
           account_status?: string | null
@@ -102,6 +103,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           agency_id: string
           created_at?: string
@@ -133,6 +135,7 @@ export type Database = {
           id: string
           metadata: Json | null
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           agent_id?: string | null
@@ -179,6 +182,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji?: string | null
@@ -225,6 +229,7 @@ export type Database = {
           triggered_from_scorecard_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           alert_type: Database["public"]["Enums"]["alert_type"]
@@ -323,6 +328,7 @@ export type Database = {
           updated_at: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           athlete_id: string
@@ -393,6 +399,7 @@ export type Database = {
           scoring_notes: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           athlete_id: string
@@ -403,7 +410,7 @@ export type Database = {
           education_score: number
           id?: string
           lifestyle_score: number
-          overall_score?: number | null
+          overall_score?: never
           performance_score: number
           personal_score: number
           review_month: string
@@ -420,7 +427,7 @@ export type Database = {
           education_score?: number
           id?: string
           lifestyle_score?: number
-          overall_score?: number | null
+          overall_score?: never
           performance_score?: number
           personal_score?: number
           review_month?: string
@@ -485,6 +492,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           assigned_to_user_id?: string | null
@@ -609,6 +617,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           athlete_id: string
@@ -689,6 +698,7 @@ export type Database = {
           stage: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           assigned_agent_id?: string | null
@@ -806,6 +816,7 @@ export type Database = {
           transcript_text: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           ai_summary_json?: Json | null
@@ -891,6 +902,7 @@ export type Database = {
           subject: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           athlete_id: string
@@ -954,6 +966,7 @@ export type Database = {
           sent_by: string | null
           subject: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           athlete_id: string
@@ -1013,6 +1026,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           assigned_to: string
@@ -1078,6 +1092,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           athlete_id: string
@@ -1135,6 +1150,7 @@ export type Database = {
           relationship_other: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           athlete_id: string
@@ -1213,6 +1229,7 @@ export type Database = {
           updated_at: string
           wellbeing_score: number | null
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           areas_for_improvement?: string | null
@@ -1316,14 +1333,13 @@ export type Database = {
           trust_score: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           athlete_id: string
           created_at?: string
           created_by?: string | null
-          engagement_level?:
-            | Database["public"]["Enums"]["parent_engagement_level"]
-            | null
+          engagement_level?: never
           engagement_score: number
           guardian_id?: string | null
           id?: string
@@ -1339,9 +1355,7 @@ export type Database = {
           athlete_id?: string
           created_at?: string
           created_by?: string | null
-          engagement_level?:
-            | Database["public"]["Enums"]["parent_engagement_level"]
-            | null
+          engagement_level?: never
           engagement_score?: number
           guardian_id?: string | null
           id?: string
@@ -1396,6 +1410,7 @@ export type Database = {
           role: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           approved?: boolean
@@ -1447,6 +1462,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -1479,6 +1495,7 @@ export type Database = {
           tagged_by: string
           tagged_user_id: string
         }
+        ComputedFields: never
         Insert: {
           acknowledged_at?: string | null
           agency_id: string
@@ -1530,6 +1547,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agency_id: string
           author_id?: string
@@ -1572,6 +1590,7 @@ export type Database = {
           id: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -1605,6 +1624,7 @@ export type Database = {
           source: string | null
           url: string
         }
+        ComputedFields: never
         Insert: {
           added_by?: string | null
           captured_on?: string | null
@@ -1684,6 +1704,7 @@ export type Database = {
           triage_decision: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           action_due_date?: string | null
           action_outcome?: string | null
@@ -1719,7 +1740,7 @@ export type Database = {
           onboarding_stage?: string | null
           position?: string | null
           region?: string | null
-          response_hours?: number | null
+          response_hours?: never
           school_club?: string | null
           scout_credited?: boolean | null
           scout_name?: string | null
@@ -1763,7 +1784,7 @@ export type Database = {
           onboarding_stage?: string | null
           position?: string | null
           region?: string | null
-          response_hours?: number | null
+          response_hours?: never
           school_club?: string | null
           scout_credited?: boolean | null
           scout_name?: string | null
@@ -1813,6 +1834,7 @@ export type Database = {
           relationship_type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
@@ -1876,6 +1898,7 @@ export type Database = {
           token_expires_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activated_at?: string | null
           activated_user_id?: string | null
@@ -1948,6 +1971,7 @@ export type Database = {
           previous_overall_score: number | null
           review_month: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "athlete_scorecards_athlete_id_fkey"
@@ -1966,6 +1990,7 @@ export type Database = {
           wellbeing_delta: number | null
           wellbeing_score: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "monthly_reviews_athlete_id_fkey"
@@ -2044,9 +2069,9 @@ export type Database = {
         }
         Returns: string
       }
-      current_agency_id: { Args: never; Returns: string }
-      current_division_id: { Args: never; Returns: string }
-      current_user_role: { Args: never; Returns: string }
+      current_agency_id: { Args: Record<PropertyKey, never>; Returns: string }
+      current_division_id: { Args: Record<PropertyKey, never>; Returns: string }
+      current_user_role: { Args: Record<PropertyKey, never>; Returns: string }
       decline_invite: { Args: { _invite_id: string }; Returns: undefined }
       divisional_gm_can_read_athlete: {
         Args: { _athlete_id: string }
@@ -2121,15 +2146,15 @@ export type Database = {
           status: string
         }[]
       }
-      is_admin: { Args: never; Returns: boolean }
-      is_agency_gm: { Args: never; Returns: boolean }
-      is_agent: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_agency_gm: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_agent: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved_parent_or_athlete_for: {
         Args: { athlete_uuid: string }
         Returns: boolean
       }
-      is_divisional_gm: { Args: never; Returns: boolean }
-      is_eleva_ops: { Args: never; Returns: boolean }
+      is_divisional_gm: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_eleva_ops: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_guardian_of: { Args: { _athlete_id: string }; Returns: boolean }
       is_portal_admin: { Args: { user_id: string }; Returns: boolean }
       set_member_active: {
@@ -2354,12 +2379,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2383,11 +2408,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2408,11 +2433,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2433,11 +2458,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2450,11 +2475,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
