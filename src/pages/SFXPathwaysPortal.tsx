@@ -182,7 +182,7 @@ function Shell({ role, active, onNav, children, hideBottomNav, isPreview, previe
     <div className="flex min-h-screen" style={{ background: "var(--canvas)" }}>
       {/* Desktop command rail — dark, sticky, brand-base */}
       <aside
-        className="hidden md:flex flex-col flex-shrink-0 sticky top-0 h-screen overflow-hidden"
+        className="hidden md:flex flex-col flex-shrink-0 sticky top-0 h-dvh overflow-hidden"
         style={{
           width: 248,
           background: "var(--brand-base)",
@@ -190,11 +190,11 @@ function Shell({ role, active, onNav, children, hideBottomNav, isPreview, previe
           color: "#fff",
         }}
       >
-        <div className="flex flex-col flex-1 p-5">
+        <div className="flex min-h-0 flex-col flex-1 p-5">
           <div className="mb-8 flex items-center gap-3 flex-shrink-0">
             <BrandMark variant="wordmark" height={26} />
           </div>
-          <nav className="space-y-1 flex-1 overflow-y-auto min-h-0">
+          <nav className="space-y-1 flex-1 overflow-y-auto min-h-0 overscroll-contain">
             {items.map((it) => {
               const Icon = it.icon;
               const isActive = active === it.key;
@@ -313,11 +313,11 @@ function Shell({ role, active, onNav, children, hideBottomNav, isPreview, previe
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-72 p-4 flex flex-col" style={{ background: "var(--brand-base)", color: "#fff", borderRight: "1px solid var(--brand-base-line)" }}>
-                <div className="mb-4">
+              <SheetContent side="left" className="w-72 h-dvh p-4 flex flex-col overflow-hidden" style={{ background: "var(--brand-base)", color: "#fff", borderRight: "1px solid var(--brand-base-line)" }}>
+                <div className="mb-4 shrink-0">
                   <BrandMark variant="wordmark" height={24} />
                 </div>
-                <nav className="space-y-1">
+                <nav className="space-y-1 min-h-0 flex-1 overflow-y-auto overscroll-contain">
                   {items.map((it) => {
                     const Icon = it.icon;
                     const isAct = active === it.key;
@@ -344,7 +344,7 @@ function Shell({ role, active, onNav, children, hideBottomNav, isPreview, previe
                     );
                   })}
                 </nav>
-                <div className="mt-auto pt-4 space-y-2">
+                <div className="mt-auto shrink-0 pt-4 space-y-2">
                   <div
                     className="rounded-[12px] p-3 text-xs"
                     style={{
